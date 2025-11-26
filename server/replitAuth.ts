@@ -61,6 +61,18 @@ async function upsertUser(claims: any) {
 }
 
 export async function setupAuth(app: Express) {
+  // Skip auth setup if not configured (development mode)
+  if (!process.env.REPL_ID) {
+    // Mock auth for development - just set a fake user
+    app.use((req: any, res, next) => {
+      req.user = {
+        claims: { sub: 'dev-user-123' }
+      };
+      next();
+    });
+    return;
+  }
+
   app.set("trust proxy", 1);
   app.use(getSession());
   app.use(passport.initialize());
@@ -130,6 +142,11 @@ export async function setupAuth(app: Express) {
 
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
   const user = req.user as any;
+
+  // Allow dev users (when REPL_ID is not set)
+  if (!process.env.REPL_ID) {
+    return next();
+  }
 
   if (!req.isAuthenticated() || !user.expires_at) {
     return res.status(401).json({ message: "Unauthorized" });

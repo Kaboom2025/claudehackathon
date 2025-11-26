@@ -15,6 +15,7 @@ interface ResultsScreenProps {
   compilationAttempts: number;
   completionTime: number;
   onStartOver: () => void;
+  pdfBase64?: string;
 }
 
 export default function ResultsScreen({
@@ -23,7 +24,8 @@ export default function ResultsScreen({
   keywords,
   compilationAttempts,
   completionTime,
-  onStartOver
+  onStartOver,
+  pdfBase64
 }: ResultsScreenProps) {
   return (
     <div className="min-h-screen bg-background">
@@ -33,6 +35,7 @@ export default function ResultsScreen({
             optimizedLatex={optimizedLatex}
             completionTime={completionTime}
             compilationAttempts={compilationAttempts}
+            pdfBase64={pdfBase64}
           />
 
           <OptimizationSummary

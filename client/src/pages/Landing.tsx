@@ -2,26 +2,31 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { FileText, Briefcase, Sparkles, ArrowRight, CheckCircle2, Zap, Target, Github } from "lucide-react";
 import Header from "@/components/Header";
+import { useLocation } from "wouter";
 
 export default function Landing() {
+  const [, navigate] = useLocation();
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      
+
       <main className="container max-w-6xl mx-auto px-4 py-16">
         <div className="text-center mb-16">
           <h1 className="text-4xl md:text-5xl font-bold mb-4">
             Optimize Your Resume with AI
           </h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-8">
-            Tailor your LaTeX resume to specific job descriptions in seconds. 
+            Tailor your LaTeX resume to specific job descriptions in seconds.
             AI-powered selection of relevant projects and keyword optimization.
           </p>
-          <Button size="lg" asChild data-testid="button-get-started">
-            <a href="/api/login">
-              Get Started
-              <ArrowRight className="w-5 h-5 ml-2" />
-            </a>
+          <Button
+            size="lg"
+            data-testid="button-get-started"
+            onClick={() => navigate("/")}
+          >
+            Get Started
+            <ArrowRight className="w-5 h-5 ml-2" />
           </Button>
         </div>
 

@@ -12,6 +12,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
+
+      // In development mode (no REPL_ID), return a mock user if not found
+      if (!user && !process.env.REPL_ID) {
+        return res.json({
+          id: userId,
+          email: 'dev@example.com',
+          firstName: 'Dev',
+          lastName: 'User',
+          profileImageUrl: null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        });
+      }
+
       res.json(user);
     } catch (error) {
       console.error("Error fetching user:", error);

@@ -38,8 +38,13 @@ export interface IStorage {
 export class DatabaseStorage implements IStorage {
   // User operations
   async getUser(id: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.id, id));
-    return user;
+    try {
+      const [user] = await db.select().from(users).where(eq(users.id, id));
+      return user;
+    } catch (error) {
+      // In development mode, return undefined to allow the app to work without a database
+      return undefined;
+    }
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
@@ -59,13 +64,17 @@ export class DatabaseStorage implements IStorage {
 
   // Resume operations
   async getUserResume(userId: string): Promise<UserResume | undefined> {
-    const [resume] = await db
-      .select()
-      .from(userResumes)
-      .where(eq(userResumes.userId, userId))
-      .orderBy(desc(userResumes.updatedAt))
-      .limit(1);
-    return resume;
+    try {
+      const [resume] = await db
+        .select()
+        .from(userResumes)
+        .where(eq(userResumes.userId, userId))
+        .orderBy(desc(userResumes.updatedAt))
+        .limit(1);
+      return resume;
+    } catch (error) {
+      return undefined;
+    }
   }
 
   async upsertUserResume(data: InsertUserResume): Promise<UserResume> {
@@ -90,11 +99,15 @@ export class DatabaseStorage implements IStorage {
 
   // GitHub repo operations
   async getUserGithubRepos(userId: string): Promise<UserGithubRepo[]> {
-    return await db
-      .select()
-      .from(userGithubRepos)
-      .where(eq(userGithubRepos.userId, userId))
-      .orderBy(desc(userGithubRepos.createdAt));
+    try {
+      return await db
+        .select()
+        .from(userGithubRepos)
+        .where(eq(userGithubRepos.userId, userId))
+        .orderBy(desc(userGithubRepos.createdAt));
+    } catch (error) {
+      return [];
+    }
   }
 
   async addUserGithubRepo(data: InsertUserGithubRepo): Promise<UserGithubRepo> {
@@ -120,12 +133,16 @@ export class DatabaseStorage implements IStorage {
 
   // Optimization history
   async getOptimizationHistory(userId: string): Promise<OptimizationHistory[]> {
-    return await db
-      .select()
-      .from(optimizationHistory)
-      .where(eq(optimizationHistory.userId, userId))
-      .orderBy(desc(optimizationHistory.createdAt))
-      .limit(10);
+    try {
+      return await db
+        .select()
+        .from(optimizationHistory)
+        .where(eq(optimizationHistory.userId, userId))
+        .orderBy(desc(optimizationHistory.createdAt))
+        .limit(10);
+    } catch (error) {
+      return [];
+    }
   }
 
   async addOptimizationHistory(data: InsertOptimizationHistory): Promise<OptimizationHistory> {

@@ -7,12 +7,14 @@ interface DownloadResultProps {
   optimizedLatex: string;
   completionTime: number;
   compilationAttempts: number;
+  pdfBase64?: string;
 }
 
 export default function DownloadResult({
   optimizedLatex,
   completionTime,
-  compilationAttempts
+  compilationAttempts,
+  pdfBase64
 }: DownloadResultProps) {
   const { toast } = useToast();
 
@@ -44,6 +46,20 @@ export default function DownloadResult({
           <span className="text-green-600 dark:text-green-400">•</span>
           <span>Compilation attempts: {compilationAttempts}</span>
         </div>
+
+        {pdfBase64 && (
+          <div className="border border-gray-300 dark:border-gray-700 rounded-lg overflow-hidden bg-gray-50 dark:bg-gray-900">
+            <div className="bg-gray-100 dark:bg-gray-800 px-4 py-2 border-b border-gray-300 dark:border-gray-700">
+              <p className="text-sm font-medium text-gray-700 dark:text-gray-300">PDF Preview</p>
+            </div>
+            <iframe
+              src={`data:application/pdf;base64,${pdfBase64}`}
+              className="w-full h-96"
+              title="Optimized Resume PDF"
+              style={{ minHeight: '500px' }}
+            />
+          </div>
+        )}
 
         <div className="flex flex-col items-center gap-4 py-8 border-2 border-dashed border-green-300 dark:border-green-800 rounded-lg bg-green-100/50 dark:bg-green-900/20">
           <FileText className="w-16 h-16 text-green-600 dark:text-green-500" />
