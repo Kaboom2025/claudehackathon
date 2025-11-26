@@ -1,0 +1,529 @@
+# Resume Optimizer - Product Overview & Frontend Design
+
+## 1. App Overview
+
+### 1.1 What Is Resume Optimizer?
+
+**Resume Optimizer** is an AI-powered tool that intelligently tailors your resume to a specific job description in seconds. Instead of manually rewriting your resume for each application, you upload your resume and paste a job description—and the system automatically:
+
+- Selects the most relevant projects and experiences for that job
+- Optimizes your language and keywords to match what the employer is looking for
+- Generates a polished, ready-to-submit resume in LaTeX format
+
+**Key Value Propositions:**
+- **Save time:** No more manual resume tweaking per application
+- **Smarter selection:** AI picks which projects matter most for each role
+- **Keyword optimization:** Subtle, natural phrasing that emphasizes relevant skills (not keyword stuffing)
+- **Quality output:** Clean LaTeX resume that compiles perfectly and fits on 1 page
+- **Transparency:** See exactly which projects were selected and why
+
+### 1.2 Target User
+
+Job seekers who:
+- Use LaTeX to maintain a polished, well-formatted resume
+- Apply to multiple roles with different requirements
+- Want to highlight relevant experience without lying or over-optimizing
+- Value both speed and quality in their application process
+
+---
+
+## 2. Core User Journey
+
+```
+1. User lands on app
+   ↓
+2. User provides:
+   - Their LaTeX resume (upload or paste)
+   - Job description (paste)
+   - Optional: Other projects/experiences they've done
+   ↓
+3. User clicks "Optimize Resume"
+   ↓
+4. System processes (30-60 seconds)
+   ↓
+5. User sees:
+   - Optimized LaTeX code
+   - Summary of what was selected & why
+   - Keywords that were emphasized
+   ↓
+6. User downloads/copies LaTeX
+   ↓
+7. User can:
+   - Download as .tex file
+   - Copy to clipboard
+   - View PDF preview
+```
+
+---
+
+## 3. Frontend Layout & Screens
+
+### 3.1 Screen 1: Input Form (Main)
+
+**Layout:** Two-column design (desktop), stacked (mobile)
+
+**Left Column: Resume Input**
+```
+┌─────────────────────────────────┐
+│  📄 Your LaTeX Resume           │
+│  ─────────────────────────────  │
+│                                 │
+│  [ Upload .tex file or paste ]  │
+│                                 │
+│  [Large text area]              │
+│  - Shows preview of first few   │
+│    lines (contact info visible) │
+│  - Syntax highlighting (optional)│
+│  - Placeholder: "Paste your...  │
+│    \documentclass{...}..."      │
+│                                 │
+│  Character count: 2,341         │
+│                                 │
+└─────────────────────────────────┘
+```
+
+**Right Column: Job Description Input**
+```
+┌─────────────────────────────────┐
+│  💼 Job Description             │
+│  ─────────────────────────────  │
+│                                 │
+│  [ Paste job posting ]          │
+│                                 │
+│  [Large text area]              │
+│  - Plain text, any format       │
+│  - Placeholder: "Paste the job  │
+│    description text here..."    │
+│                                 │
+│  Character count: 1,847         │
+│                                 │
+└─────────────────────────────────┘
+```
+
+**Bottom Section: Optional Extra Content**
+```
+┌─────────────────────────────────┐
+│  ✨ Additional Projects          │
+│     (Optional)                   │
+│  ─────────────────────────────  │
+│                                 │
+│  [ Collapse/Expand ]            │
+│                                 │
+│  [Medium text area]             │
+│  - Projects, side projects,     │
+│    relevant work you didn't     │
+│    include in the main resume   │
+│  - Plain text format            │
+│  - Leave blank if not needed    │
+│                                 │
+│  Character count: 0             │
+│                                 │
+└─────────────────────────────────┘
+
+┌─────────────────────────────────┐
+│  [ Cancel ] [ ← Clear All ]     │
+│                [ Optimize →  ]  │
+│                [Primary Button] │
+└─────────────────────────────────┘
+```
+
+**Design Notes:**
+- Clean, minimal interface (white/light gray background)
+- Syntax highlighting in resume textarea (optional enhancement)
+- Character counters help users understand scope
+- "Clear All" button for quick reset
+- Primary action button is prominent (right-aligned, filled color)
+- Input validation: Shows warning if LaTeX looks malformed or JD is too short
+
+---
+
+### 3.2 Screen 2: Processing / Loading State
+
+**During Optimization (30-60 seconds)**
+
+```
+┌──────────────────────────────────────┐
+│                                      │
+│         🔄 Optimizing Your Resume    │
+│                                      │
+│    Parsing resume sections...   ✓    │
+│    Selecting best experiences...  ⟳  │
+│    Optimizing keywords...            │
+│    Generating LaTeX...               │
+│    Compiling & validating...         │
+│                                      │
+│              Estimated time: 45s     │
+│                                      │
+│           [ Cancel Processing ]      │
+│                                      │
+└──────────────────────────────────────┘
+```
+
+**Design Notes:**
+- Checkmark appears as each step completes
+- Show which step is currently running (animated spinner)
+- Estimated time based on typical execution
+- Cancel button available (cancels mid-process)
+- Optional: Show tips/facts about resume optimization
+
+---
+
+### 3.3 Screen 3: Results & Output
+
+**Layout:** Single column, scrollable
+
+#### Section A: Success Banner
+```
+┌──────────────────────────────────────┐
+│  ✅ Resume optimized successfully!   │
+│                                      │
+│  Completed in 47 seconds             │
+│  Compilation attempts: 1             │
+│                                      │
+└──────────────────────────────────────┘
+```
+
+#### Section B: Summary of Changes
+```
+┌──────────────────────────────────────┐
+│  📊 Optimization Summary             │
+│  ──────────────────────────────────  │
+│                                      │
+│  ✓ Projects Selected: 4 of 7         │
+│    • Backend API project (relevant)  │
+│    • React dashboard (relevant)      │
+│    • Team lead experience (strong)   │
+│    • Data pipeline work (matched)    │
+│                                      │
+│  ✓ Keywords Emphasized: 8            │
+│    • Python, REST APIs, databases    │
+│    • Scalability, performance        │
+│    • Team collaboration              │
+│    • Cloud infrastructure            │
+│                                      │
+└──────────────────────────────────────┘
+```
+
+**Design Notes:**
+- Checkmarks indicate successful selections
+- Show removed items collapsed (expandable)
+- Keywords shown as tags/pills
+- Reasoning included for transparency
+
+#### Section C: LaTeX Code Output
+```
+┌──────────────────────────────────────┐
+│  📝 Your Optimized LaTeX Resume      │
+│  ──────────────────────────────────  │
+│                                      │
+│  [  Copy to Clipboard  ]  [Download] │
+│  [  ↓ Code Preview  ]                │
+│                                      │
+│  ┌────────────────────────────────┐  │
+│  │\documentclass{article}         │  │
+│  │\usepackage[margin=0.75in]...   │  │
+│  │                                │  │
+│  │\begin{document}                │  │
+│  │                                │  │
+│  │\section{Experience}            │  │
+│  │\textbf{Senior Backend...}      │  │
+│  │...                             │  │
+│  │...                             │  │
+│  │[Show: First 20 lines]          │  │
+│  │[... rest of file]              │  │
+│  │                                │  │
+│  └────────────────────────────────┘  │
+│                                      │
+│  Lines: 247  |  Sections: 6         │
+│                                      │
+└──────────────────────────────────────┘
+```
+
+**Design Notes:**
+- Code block with syntax highlighting
+- Show truncated preview (first 20 lines) with "show more" option
+- Copy button uses clipboard API (success toast notification)
+- Download button saves as `.tex` file
+- Line/section count shown at bottom
+
+#### Section D: PDF Preview (Optional)
+```
+┌──────────────────────────────────────┐
+│  👁️  PDF Preview                     │
+│  ──────────────────────────────────  │
+│                                      │
+│  [ Full-page mockup of compiled     │
+│    PDF rendered in browser ]        │
+│                                      │
+│  [Scroll to see full page]          │
+│                                      │
+└──────────────────────────────────────┘
+```
+
+**Design Notes:**
+- Embedded PDF viewer (react-pdf or pdfjs)
+- Shows actual compiled output
+- Helps user verify formatting before download
+
+#### Section E: Action Buttons
+```
+┌──────────────────────────────────────┐
+│  [ ← Start Over ]   [ Download .tex] │
+│                                      │
+│  [ ↓ Advanced ]                      │
+│    - View full selection reasoning   │
+│    - Edit & retry optimization      │
+│    - Download JSON summary          │
+│                                      │
+└──────────────────────────────────────┘
+```
+
+**Design Notes:**
+- "Start Over" returns to input screen
+- "Download .tex" is prominent
+- Advanced options hidden by default (collapsible)
+
+---
+
+### 3.4 Screen 4: Error State
+
+**If Compilation Fails (max retries exceeded)**
+
+```
+┌──────────────────────────────────────┐
+│  ⚠️  Resume optimization failed       │
+│                                      │
+│  Reason: LaTeX compilation error     │
+│  (5 retry attempts made)             │
+│                                      │
+│  Error details:                      │
+│  ────────────────────────────────    │
+│  Undefined control sequence           │
+│  \mycommand on line 45               │
+│                                      │
+│  [Show full error log]  [Collapse]   │
+│                                      │
+│  ────────────────────────────────    │
+│                                      │
+│  💡 Suggestions:                     │
+│  • Check your LaTeX syntax for       │
+│    custom commands                   │
+│  • Ensure all packages are included  │
+│  • Your original resume compiles?    │
+│                                      │
+│  [← Try Again] [Download Partial]   │
+│                                      │
+└──────────────────────────────────────┘
+```
+
+**Design Notes:**
+- Clear error messaging
+- Show error logs (collapsed by default)
+- Provide debugging suggestions
+- Option to download partial/unoptimized output
+- "Try Again" allows user to retry or modify inputs
+
+---
+
+## 4. UI/UX Design Principles
+
+### 4.1 Visual Design
+- **Color Scheme:** 
+  - Primary: Blue (#0066CC) for CTAs
+  - Accent: Green (#22C55E) for success states
+  - Neutral: Gray (#6B7280) for secondary text
+  - Background: Light gray (#F9FAFB)
+  
+- **Typography:**
+  - Headers: 24px, Bold (Montserrat/Inter)
+  - Body: 14-16px, Regular
+  - Code: Monospace (Monaco/JetBrains Mono) at 12px
+
+- **Spacing:** 16px grid, consistent padding/margins
+
+### 4.2 Responsiveness
+- **Desktop:** Two-column layout (input form), full width output
+- **Tablet:** Stacked columns, full-width textareas
+- **Mobile:** Single column, optimized for portrait, simplified controls
+
+### 4.3 Accessibility
+- All buttons have `aria-label` attributes
+- Color contrast ratios meet WCAG AA standard
+- Keyboard navigation fully supported
+- Toast notifications have ARIA live regions
+- Code blocks have scroll indicators
+
+---
+
+## 5. Key Features & Interactions
+
+### 5.1 File Upload
+```
+User can:
+- Click "Upload .tex file" → native file picker
+- Drag & drop .tex file onto textarea
+- Paste LaTeX code directly
+- Switch between modes
+```
+
+### 5.2 Copy & Download
+```
+Copy to Clipboard:
+- Click button → copies full LaTeX to clipboard
+- Toast notification: "Copied to clipboard! ✓" (2s timeout)
+
+Download .tex:
+- Click button → browser downloads optimized_resume.tex
+- Filename includes timestamp for version tracking
+```
+
+### 5.3 Clear & Reset
+```
+Clear All:
+- Clears all three textareas
+- Confirms action if any content present
+- Returns to blank input state
+```
+
+### 5.4 Detailed Explanations
+```
+Expandable sections:
+- Why was project X selected?
+- What keywords were changed?
+- What did the system detect in the job description?
+- Users can click to expand and read full reasoning
+```
+
+---
+
+## 6. Sample Layout (Wireframe)
+
+### Desktop View
+
+```
+┌─────────────────────────────────────────────────────────┐
+│  Logo   Resume Optimizer              [GitHub] [Login]   │
+├─────────────────────────────────────────────────────────┤
+│                                                          │
+│  ┌──────────────────┐  ┌──────────────────┐             │
+│  │  Resume Input    │  │ Job Description  │             │
+│  │                  │  │                  │             │
+│  │ [Upload/Paste]   │  │ [Paste Job]      │             │
+│  │                  │  │                  │             │
+│  │ [Large textarea] │  │ [Large textarea] │             │
+│  │                  │  │                  │             │
+│  │                  │  │                  │             │
+│  └──────────────────┘  └──────────────────┘             │
+│                                                          │
+│  ┌───────────────────────────────────────┐              │
+│  │  Additional Projects (Optional)       │              │
+│  │  [Textarea]                           │              │
+│  └───────────────────────────────────────┘              │
+│                                                          │
+│                    [ Cancel ] [ Clear All ] [ Optimize →]│
+│                                                          │
+├─────────────────────────────────────────────────────────┤
+│  © 2025 Resume Optimizer. Privacy Policy | Terms        │
+└─────────────────────────────────────────────────────────┘
+```
+
+### Results View (After Optimization)
+
+```
+┌─────────────────────────────────────────────────────────┐
+│  Logo   Resume Optimizer              [GitHub] [Login]   │
+├─────────────────────────────────────────────────────────┤
+│                                                          │
+│  ✅ Resume optimized successfully! (47s)                │
+│                                                          │
+│  ┌───────────────────────────────────────┐              │
+│  │ 📊 Optimization Summary                │              │
+│  │ Projects Selected: 4 of 7              │              │
+│  │ Keywords Emphasized: 8                 │              │
+│  └───────────────────────────────────────┘              │
+│                                                          │
+│  ┌───────────────────────────────────────┐              │
+│  │ 📝 Your Optimized LaTeX                │              │
+│  │ [Copy] [Download]                      │              │
+│  │                                         │              │
+│  │ \documentclass{article}                │              │
+│  │ ...                                     │              │
+│  │ [20 lines shown, ... rest of file]     │              │
+│  │                                         │              │
+│  └───────────────────────────────────────┘              │
+│                                                          │
+│  ┌───────────────────────────────────────┐              │
+│  │ 👁️  PDF Preview                       │              │
+│  │ [Rendered PDF mockup]                  │              │
+│  │                                         │              │
+│  └───────────────────────────────────────┘              │
+│                                                          │
+│  [ ← Start Over ] [ Download .tex ]                      │
+│  [ ↓ Advanced Options ]                                  │
+│                                                          │
+├─────────────────────────────────────────────────────────┤
+│  © 2025 Resume Optimizer. Privacy Policy | Terms        │
+└─────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 7. Tech Stack (Frontend)
+
+**Recommended:**
+- **Framework:** React 18+ (or Next.js for routing/SSR)
+- **Styling:** Tailwind CSS (utility-first, responsive)
+- **Code Editor:** react-ace or Monaco Editor (syntax highlighting)
+- **PDF Viewer:** react-pdf (pdfjs)
+- **Form State:** React Hook Form or Formik
+- **HTTP Client:** axios or fetch API
+- **Notifications:** react-hot-toast or sonner
+- **Build Tool:** Vite or Next.js
+- **Deployment:** Vercel, Netlify, or AWS
+
+---
+
+## 8. Future Enhancements
+
+**Phase 1 (Current):**
+- LaTeX input only
+
+**Phase 2:**
+- PDF upload instead of LaTeX paste
+- Parse PDF → convert to LaTeX structure
+
+**Phase 3:**
+- Multiple resume templates (different styles)
+- Resume versioning (saved versions per job)
+- Integration with job board scraping (auto-fill JD)
+- User accounts & saved resumes
+- A/B testing (try two different optimizations)
+
+**Phase 4:**
+- Batch optimization (multiple jobs at once)
+- Resume analytics (which optimizations performed best)
+- Integration with ATS checkers
+- LinkedIn profile pulling
+
+---
+
+## 9. Success Metrics
+
+Users will consider the app successful if:
+1. **Speed:** Optimization completes in < 60 seconds
+2. **Quality:** Output resume is grammatically correct, professionally formatted
+3. **Relevance:** Selected projects actually match the job description
+4. **Convenience:** Easier than manually rewriting resume (saves > 10 minutes per job)
+5. **Transparency:** Can understand why projects were selected
+
+---
+
+## Appendix: Design Assets (To Create)
+
+- [ ] Logo / App icon
+- [ ] Color palette guide
+- [ ] Button and form component styles
+- [ ] Loading spinner animation
+- [ ] Success/error toast notifications
+- [ ] Responsive breakpoint definitions
+- [ ] Accessibility audit checklist

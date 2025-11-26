@@ -1,0 +1,431 @@
+# Resume Optimizer System Specification
+
+## 1. Overview
+
+The Resume Optimizer is a LanGraph-based system that intelligently adapts a user's LaTeX resume for a specific job description by selecting relevant projects/experiences, optimizing keywords, and generating a tailored LaTeX output with automated compilation and error correction.
+
+**Scope:**
+- Single job application per execution
+- LaTeX input/output only
+- Maximum 1 page output
+- Claude Haiku as the LLM backbone
+- Batch text-based projects/experiences (GitHub links deferred to Phase 2)
+
+**Non-Scope:**
+- Multi-page resume handling
+- ATS optimization
+- Batch job processing
+- Non-LaTeX resume formats
+
+---
+
+## 2. System Architecture
+
+### 2.1 High-Level Flow
+
+```
+User Input (LaTeX Resume, Job Description, Extra Projects/Experiences)
+    ↓
+[Node 1: Parse & Extract] → Resume State (structured data + original LaTeX)
+    ↓
+[Node 2: Select Projects/Experiences] → Selected items + reasoning
+    ↓
+[Node 3: Optimize Keywords] → Keyword mapping (original → optimized)
+    ↓
+[Node 4: Generate LaTeX] → New LaTeX code
+    ↓
+[Node 5: Compile & Validate] → Success or Error
+    ↓ (if error, max 5 retries)
+    ├→ [Node 4] (with error context)
+    ↓ (if success or max retries)
+Output: Final LaTeX (or last valid version)
+```
+
+### 2.2 LanGraph State Structure
+
+All nodes read from and write to a unified state:
+
+```python
+{
+  # Original inputs
+  "original_resume_latex": str,
+  "job_description": str,
+  "additional_projects_text": str,  # May be empty
+  
+  # Parsed resume data (Node 1 output)
+  "parsed_resume": {
+    "contact": {
+      "name": str,
+      "email": str,
+      "phone": str,
+      "location": str,
+      "links": [str]  # LinkedIn, portfolio, etc.
+    },
+    "sections": [
+      {
+        "title": str,  # e.g., "Experience", "Projects"
+        "entries": [
+          {
+            "id": str,  # Unique identifier for tracking
+            "name": str,
+            "role": str,
+            "duration": str,
+            "description": str,  # Full text content
+            "skills": [str],  # Extracted tech/skills
+            "metrics": [str],  # Quantifiable achievements
+            "latex_block": str  # Original LaTeX snippet for this entry
+          }
+        ]
+      }
+    ]
+  },
+  
+  # Parsed additional projects (Node 1 output)
+  "parsed_additional_items": [
+    {
+      "id": str,
+      "name": str,
+      "description": str,
+      "skills": [str],
+      "metrics": [str]
+    }
+  ],
+  
+  # Node 2: Selected items
+  "selected_items": [
+    {
+      "id": str,
+      "type": "experience" | "project" | "additional",
+      "reasoning": str  # Why this was selected
+    }
+  ],
+  
+  # Node 3: Optimized keywords
+  "keyword_mapping": {
+    "original_term": "optimized_term",
+    ...
+  },
+  "target_keywords": [str],  # Keywords to emphasize from JD
+  
+  # Node 4: Generated LaTeX
+  "generated_latex": str,
+  "template_blocks": {  # For smart replacement tracking
+    "section_name": ["original_content_block_1", ...]
+  },
+  
+  # Node 5: Compilation
+  "compilation_attempts": int,
+  "last_error": str,
+  "compilation_success": bool,
+  "final_latex": str
+}
+```
+
+---
+
+## 3. Node Specifications
+
+### 3.1 Node 1: Parse & Extract
+
+**Input:**
+- `original_resume_latex` (user's resume)
+- `additional_projects_text` (may be empty)
+
+**Process:**
+1. Parse LaTeX resume to identify sections (e.g., `\section{Experience}`, `\section{Projects}`)
+2. Extract meaningful chunks:
+   - Contact information (name, email, phone, location, links)
+   - Each experience/project entry (role, duration, description, skills mentioned)
+3. Parse additional projects text into similar structure
+4. Assign unique IDs to all entries for tracking
+5. Store both parsed structure and original LaTeX blocks for reconstruction
+
+**Output to State:**
+- `parsed_resume`
+- `parsed_additional_items`
+
+**LLM Call:**
+- **Model:** Claude Haiku
+- **Task:** Extract and structure resume content, identify skills mentioned, infer metrics
+- **Prompt should include:** Sample output format, example of skill extraction
+
+**Constraints:**
+- Must preserve original LaTeX formatting information
+- Contact info extraction must be robust (handle variations in format)
+
+---
+
+### 3.2 Node 2: Select Projects/Experiences
+
+**Input from State:**
+- `parsed_resume`
+- `parsed_additional_items`
+- `job_description` (full text)
+
+**Process:**
+1. Analyze job description to extract key requirements, skills, responsibilities
+2. Score all available entries (resume + additional) against JD relevance
+3. Dynamically select entries to fill ~80% of available resume space (1 page constraint)
+4. Prioritize:
+   - Direct skill matches
+   - Quantifiable achievements matching JD themes
+   - Recency and impact
+5. Record selection rationale for transparency
+
+**Output to State:**
+- `selected_items` (list of IDs with reasoning)
+
+**LLM Call:**
+- **Model:** Claude Haiku
+- **Task:** Rank projects/experiences by relevance and impact
+- **Input:** Full parsed items, full JD, estimated character/line budgets
+- **Output:** Ranked list with justification
+
+**Constraints:**
+- Must be dynamic (not fixed to N items)
+- Must account for space constraints (1 page)
+- Should prioritize quality over quantity
+
+---
+
+### 3.3 Node 3: Optimize Keywords
+
+**Input from State:**
+- `parsed_resume`
+- `selected_items`
+- `job_description`
+
+**Process:**
+1. Extract high-priority keywords/phrases from job description
+2. For each selected item's description, identify opportunities to emphasize relevant keywords
+3. Create mapping of replacements (original phrase → keyword-optimized phrase)
+4. Ensure replacements maintain:
+   - Factual accuracy
+   - Grammar and readability
+   - LaTeX syntax validity
+
+**Output to State:**
+- `keyword_mapping` (dict of substitutions)
+- `target_keywords` (list of emphasized keywords)
+
+**LLM Call:**
+- **Model:** Claude Haiku
+- **Task:** Generate keyword mappings and emphasized skills
+- **Input:** Selected items descriptions, JD keywords, original phrasing
+- **Output:** Mapping of original → optimized, list of target keywords
+
+**Constraints:**
+- Replacements must not distort achievements or mislead
+- Must be pragmatic (don't over-optimize for readability loss)
+
+---
+
+### 3.4 Node 4: Generate LaTeX
+
+**Input from State:**
+- `original_resume_latex`
+- `parsed_resume`
+- `selected_items`
+- `keyword_mapping`
+- `last_error` (if retry; null on first pass)
+
+**Process:**
+1. Identify sections in original LaTeX to preserve (contact, summary, education, skills sections)
+2. Identify sections to modify (experience, projects)
+3. For each selected item:
+   - Retrieve original LaTeX block from parsed_resume
+   - Apply keyword_mapping replacements
+   - Keep LaTeX structure intact
+4. Remove/comment out non-selected entries
+5. Reconstruct full LaTeX document
+6. If retry: use error context to fix specific issues
+
+**Output to State:**
+- `generated_latex`
+- `template_blocks` (for tracking which blocks go where)
+
+**LLM Call:**
+- **Model:** Claude Haiku (with PyLaTeX helper if needed)
+- **Task:** Reconstruct and modify LaTeX resume
+- **Input:** Original LaTeX structure, selected entries with keywords, error context (if retry)
+- **Output:** Complete, valid LaTeX code
+- **Tools:** May call PyLaTeX library directly for structural generation if needed
+
+**Constraints:**
+- Must use original LaTeX template structure
+- Must preserve document class, packages, and formatting
+- If retry: error context must inform fixes (e.g., "undefined command \mycommand on line 45")
+
+---
+
+### 3.5 Node 5: Compile & Validate
+
+**Input from State:**
+- `generated_latex`
+
+**Process:**
+1. Attempt to compile LaTeX using PyLaTeX or direct latex/pdflatex command
+2. Capture compilation output and any errors
+3. Check output PDF for:
+   - Validity (compilable)
+   - Page count (must be exactly 1 page)
+4. If compilation succeeds: mark as complete
+5. If compilation fails: log error and check retry count
+
+**Output to State:**
+- `compilation_success` (bool)
+- `last_error` (error message + context)
+- `compilation_attempts` (increment)
+- `final_latex` (if success)
+
+**Flow Control:**
+- If `compilation_success == true`: end, return `final_latex`
+- If `compilation_success == false` AND `compilation_attempts < 5`: route back to Node 4
+- If `compilation_attempts == 5`: end with best-effort output
+
+**Constraints:**
+- Max 5 retries
+- Must capture full error stack for debugging
+- Page count validation is mandatory
+
+---
+
+## 4. Integration Points
+
+### 4.1 PyLaTeX Library
+
+**Usage:**
+- Helper functions for LaTeX document structure validation
+- Optional: direct document generation for complex rewrites
+- Reference: https://jeltef.github.io/PyLaTeX/current/
+
+**Approach:**
+- Prioritize text-based manipulation (preserve user's original formatting)
+- Use PyLaTeX for validation/sanity checks only
+
+### 4.2 Claude Haiku API
+
+**Configuration:**
+- Model: `claude-haiku-4-5-20251001`
+- Temperature: 0.7 (for some creativity in phrasing, but consistency)
+- Max tokens: 4000 per call (may increase if needed)
+
+**Error Handling:**
+- Retry API failures up to 2x
+- Timeout: 30s per call
+
+---
+
+## 5. Error Handling & Retry Strategy
+
+### 5.1 Compilation Errors (Node 5)
+
+**Capture Error:**
+- Full LaTeX error message (line number, missing command, syntax issue)
+- Context: 2 lines before/after error
+
+**Pass to Node 4:**
+- Error detail appended to state as `last_error`
+- LLM instructed to fix specific error
+
+**Example Flow:**
+```
+Attempt 1: Compile → Error: "Undefined control sequence \myskill on line 23"
+→ Node 4 (Retry): "Fix undefined command on line 23: \myskill"
+→ Attempt 2: Compile → Success or new error
+```
+
+### 5.2 LLM Call Failures
+
+**If Node X (LLM call) fails:**
+- Retry up to 2x with backoff
+- If still failing: skip node, use state as-is, log warning
+- Example: If Node 3 (keyword optimization) fails, proceed with unoptimized keywords
+
+### 5.3 Parsing Failures (Node 1)
+
+**If resume parsing fails:**
+- Return original LaTeX as fallback
+- Log parse error for debugging
+- Proceed with reduced optimization (fewer nodes execute)
+
+---
+
+## 6. Input/Output Specification
+
+### 6.1 User Input Format
+
+```
+{
+  "resume_latex": str,           # Full LaTeX resume code
+  "job_description": str,         # Job posting text
+  "additional_projects": str      # Optional: text descriptions of extra projects
+}
+```
+
+### 6.2 System Output Format
+
+```
+{
+  "optimized_latex": str,         # Final LaTeX code (1 page, optimized)
+  "success": bool,                # True if compilation succeeded
+  "selected_items": [             # Transparency: what was chosen
+    {
+      "name": str,
+      "type": "experience" | "project" | "additional",
+      "reason": str
+    }
+  ],
+  "keywords_emphasized": [str],   # Keywords prioritized from JD
+  "compilation_attempts": int,    # How many retries needed
+  "errors": [str]                 # Any errors encountered (empty if success)
+}
+```
+
+---
+
+## 7. Constraints & Assumptions
+
+| Constraint | Details |
+|-----------|---------|
+| **Page Limit** | Output must fit on exactly 1 page |
+| **Model** | Claude Haiku only |
+| **Resume Format** | Valid LaTeX; well-formed `\section{}` and entry blocks |
+| **Job Description** | Plain text, any length |
+| **Additional Projects** | Plain text descriptions only (Phase 2: GitHub links) |
+| **Compilation Tool** | PyLaTeX or direct pdflatex command |
+| **Max Retries** | 5 compilation attempts |
+| **Scope** | Single job per execution, no batch processing |
+| **Latency** | ~30-60s target per full execution (5 LLM calls + compilation) |
+
+---
+
+## 8. Success Criteria
+
+**Functional:**
+- [ ] Resume parses into structured data (contact, sections, entries)
+- [ ] Projects/experiences selected match JD requirements (verified by manual spot-check)
+- [ ] Generated LaTeX compiles without errors
+- [ ] Output is exactly 1 page
+- [ ] Keywords from JD are reflected in final resume
+
+**Non-Functional:**
+- [ ] End-to-end latency < 2 minutes
+- [ ] LLM calls are deterministic/reproducible (same inputs → same outputs)
+- [ ] Error messages are actionable (user can debug with error logs)
+
+**Quality:**
+- [ ] Resume improvements are meaningful (not just keyword-stuffed)
+- [ ] LaTeX formatting is preserved from original
+- [ ] No grammatical errors introduced
+
+---
+
+## 9. Future Enhancements (Phase 2+)
+
+- GitHub link parsing and code repository analysis
+- Multi-page resume handling with intelligent pruning
+- ATS-friendly formatting validation
+- Batch processing (multiple jobs simultaneously)
+- Resume versioning and A/B testing
+- Feedback loop (user ratings of optimized resumes)
