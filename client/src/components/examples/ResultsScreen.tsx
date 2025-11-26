@@ -79,8 +79,6 @@ Python, REST APIs, PostgreSQL, React, Cloud Infrastructure, Team Collaboration, 
         keywords={keywords}
         compilationAttempts={1}
         completionTime={47}
-        lineCount={247}
-        sectionCount={6}
         onStartOver={() => console.log('Start over clicked')}
       />
       <Toaster />

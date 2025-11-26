@@ -1,38 +1,140 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import {
+  users,
+  userResumes,
+  userGithubRepos,
+  optimizationHistory,
+  type User,
+  type UpsertUser,
+  type UserResume,
+  type InsertUserResume,
+  type UserGithubRepo,
+  type InsertUserGithubRepo,
+  type OptimizationHistory,
+  type InsertOptimizationHistory,
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, desc } from "drizzle-orm";
 
 export interface IStorage {
+  // User operations (required for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  upsertUser(user: UpsertUser): Promise<User>;
+
+  // Resume operations
+  getUserResume(userId: string): Promise<UserResume | undefined>;
+  upsertUserResume(data: InsertUserResume): Promise<UserResume>;
+
+  // GitHub repo operations
+  getUserGithubRepos(userId: string): Promise<UserGithubRepo[]>;
+  addUserGithubRepo(data: InsertUserGithubRepo): Promise<UserGithubRepo>;
+  deleteUserGithubRepo(id: number, userId: string): Promise<void>;
+  toggleGithubRepoSelection(id: number, userId: string, isSelected: boolean): Promise<void>;
+
+  // Optimization history
+  getOptimizationHistory(userId: string): Promise<OptimizationHistory[]>;
+  addOptimizationHistory(data: InsertOptimizationHistory): Promise<OptimizationHistory>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
-  }
-
+export class DatabaseStorage implements IStorage {
+  // User operations
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
-  }
-
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
   }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
+  }
+
+  // Resume operations
+  async getUserResume(userId: string): Promise<UserResume | undefined> {
+    const [resume] = await db
+      .select()
+      .from(userResumes)
+      .where(eq(userResumes.userId, userId))
+      .orderBy(desc(userResumes.updatedAt))
+      .limit(1);
+    return resume;
+  }
+
+  async upsertUserResume(data: InsertUserResume): Promise<UserResume> {
+    // Check if resume exists for user
+    const existing = await this.getUserResume(data.userId);
+    
+    if (existing) {
+      const [updated] = await db
+        .update(userResumes)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(userResumes.id, existing.id))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db
+        .insert(userResumes)
+        .values(data)
+        .returning();
+      return created;
+    }
+  }
+
+  // GitHub repo operations
+  async getUserGithubRepos(userId: string): Promise<UserGithubRepo[]> {
+    return await db
+      .select()
+      .from(userGithubRepos)
+      .where(eq(userGithubRepos.userId, userId))
+      .orderBy(desc(userGithubRepos.createdAt));
+  }
+
+  async addUserGithubRepo(data: InsertUserGithubRepo): Promise<UserGithubRepo> {
+    const [repo] = await db
+      .insert(userGithubRepos)
+      .values(data)
+      .returning();
+    return repo;
+  }
+
+  async deleteUserGithubRepo(id: number, userId: string): Promise<void> {
+    await db
+      .delete(userGithubRepos)
+      .where(eq(userGithubRepos.id, id));
+  }
+
+  async toggleGithubRepoSelection(id: number, userId: string, isSelected: boolean): Promise<void> {
+    await db
+      .update(userGithubRepos)
+      .set({ isSelected })
+      .where(eq(userGithubRepos.id, id));
+  }
+
+  // Optimization history
+  async getOptimizationHistory(userId: string): Promise<OptimizationHistory[]> {
+    return await db
+      .select()
+      .from(optimizationHistory)
+      .where(eq(optimizationHistory.userId, userId))
+      .orderBy(desc(optimizationHistory.createdAt))
+      .limit(10);
+  }
+
+  async addOptimizationHistory(data: InsertOptimizationHistory): Promise<OptimizationHistory> {
+    const [history] = await db
+      .insert(optimizationHistory)
+      .values(data)
+      .returning();
+    return history;
+  }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

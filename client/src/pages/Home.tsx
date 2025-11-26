@@ -1,8 +1,13 @@
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import InputForm from "./InputForm";
 import ResultsScreen from "./ResultsScreen";
 import ProcessingState from "@/components/ProcessingState";
 import ErrorState from "@/components/ErrorState";
+import Header from "@/components/Header";
+import { useAuth } from "@/hooks/useAuth";
+import { apiRequest } from "@/lib/queryClient";
+import type { UserGithubRepo } from "@shared/schema";
 
 type AppState = 'input' | 'processing' | 'results' | 'error';
 
@@ -12,6 +17,7 @@ type ProcessingStep = {
 };
 
 export default function Home() {
+  const { user, isLoading: authLoading } = useAuth();
   const [state, setState] = useState<AppState>('input');
   const [processingSteps, setProcessingSteps] = useState<ProcessingStep[]>([
     { label: 'Parsing resume sections...', status: 'pending' },
@@ -21,7 +27,6 @@ export default function Home() {
     { label: 'Compiling & validating...', status: 'pending' },
   ]);
 
-  // Mock data for demonstration
   const mockResults = {
     optimizedLatex: `\\documentclass{article}
 \\usepackage[margin=0.75in]{geometry}
@@ -60,15 +65,27 @@ export default function Home() {
     keywords: ['Python', 'REST APIs', 'PostgreSQL', 'React', 'Scalability'],
   };
 
-  const handleOptimize = (data: {
+  const saveResumeMutation = useMutation({
+    mutationFn: async (data: { resumeLatex: string; additionalProjects: string }) => {
+      return apiRequest('POST', '/api/resume', data);
+    },
+  });
+
+  const handleOptimize = async (data: {
     resumeLatex: string;
     jobDescription: string;
     additionalProjects: string;
+    githubRepos: UserGithubRepo[];
   }) => {
     console.log('Starting optimization with:', data);
+    
+    saveResumeMutation.mutate({
+      resumeLatex: data.resumeLatex,
+      additionalProjects: data.additionalProjects,
+    });
+
     setState('processing');
 
-    // Simulate processing steps
     let currentStep = 0;
     const interval = setInterval(() => {
       if (currentStep < processingSteps.length) {
@@ -97,6 +114,8 @@ export default function Home() {
 
   return (
     <>
+      <Header user={user} isLoading={authLoading} />
+      
       {state === 'input' && <InputForm onOptimize={handleOptimize} />}
       
       {state === 'processing' && (
@@ -114,8 +133,6 @@ export default function Home() {
           keywords={mockResults.keywords}
           compilationAttempts={1}
           completionTime={47}
-          lineCount={247}
-          sectionCount={6}
           onStartOver={handleStartOver}
         />
       )}
